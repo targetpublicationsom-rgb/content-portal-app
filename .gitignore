@@ -7,3 +7,6 @@ out
 .env
 content-orchestration-service
 tools
+.claude
+*.stackdump
+*.tsbuildinfo

@@ -75,7 +75,7 @@ const formSchema = z
       }
     }
 
-    if (data.fileFormat === 'marker' && !data.chapter) {
+    if (data.fileFormat === 'marker' && data.operation !== 'update' && !data.chapter) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'Chapter is required for Marker format',
@@ -594,8 +594,10 @@ export default function UploadForm({
                               checked={field.value === 'update'}
                               onChange={() => {
                                 field.onChange('update')
-                                // Force single file format when switching to update
-                                form.setValue('fileFormat', 'single')
+                                // Two-file format isn't supported for update; fall back to single
+                                if (form.getValues('fileFormat') === 'two-file') {
+                                  form.setValue('fileFormat', 'single')
+                                }
                               }}
                             />
                             <label
@@ -856,7 +858,10 @@ export default function UploadForm({
                     render={({ field }) => (
                       <FormItem className="flex flex-col space-y-1">
                         <span className="text-sm font-medium text-muted-foreground mb-1.5">
-                          Chapter {form.watch('fileFormat') === 'marker' ? '*' : '(Optional)'}
+                          Chapter{' '}
+                          {form.watch('fileFormat') === 'marker' && form.watch('operation') !== 'update'
+                            ? '*'
+                            : '(Optional)'}
                         </span>
                         <div className="space-y-1">
                           <Select
@@ -993,18 +998,13 @@ export default function UploadForm({
                             value="marker"
                             className="h-4 w-4"
                             checked={field.value === 'marker'}
-                            disabled={form.watch('operation') === 'update'}
                             onChange={() => field.onChange('marker')}
                           />
                           <label
                             htmlFor="marker"
-                            className={`text-sm font-medium leading-none ${
-                              form.watch('operation') === 'update'
-                                ? 'text-muted-foreground cursor-not-allowed opacity-50'
-                                : 'peer-disabled:cursor-not-allowed peer-disabled:opacity-70'
-                            }`}
+                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                           >
-                            Marker {form.watch('operation') === 'update' && '(N/A for Update)'}
+                            Marker
                           </label>
                         </div>
                       </div>
