@@ -1,4 +1,5 @@
 import api from '../lib/axios'
+import { extractErrorMessage, handleAuthFailure } from '../lib/local-api'
 import type { JobsResponse, JobDetails, DashboardStats } from '../types'
 
 /**
@@ -8,7 +9,7 @@ export const fetchDashboardStats = async (serverPort: number): Promise<Dashboard
   const response = await fetch(`http://127.0.0.1:${serverPort}/dashboard/stats`)
   if (!response.ok) {
     const errorData = await response.json().catch(() => null)
-    const errorMessage = errorData?.detail || 'Failed to fetch dashboard stats'
+    const errorMessage = extractErrorMessage(errorData, 'Failed to fetch dashboard stats')
     throw new Error(errorMessage)
   }
   return response.json()
@@ -40,7 +41,7 @@ export const fetchJobDetails = async (jobId: string, serverPort: number): Promis
   const response = await fetch(`http://127.0.0.1:${serverPort}/jobs/${jobId}`)
   if (!response.ok) {
     const errorData = await response.json().catch(() => null)
-    const errorMessage = errorData?.detail || 'Failed to fetch job details'
+    const errorMessage = extractErrorMessage(errorData, 'Failed to fetch job details')
     throw new Error(errorMessage)
   }
   return response.json()
@@ -60,7 +61,7 @@ export const createJob = async (formData: FormData): Promise<{ job_id: string }>
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null)
-        const errorMessage = errorData?.detail || 'Failed to create job'
+        const errorMessage = extractErrorMessage(errorData, 'Failed to create job')
         throw new Error(errorMessage)
       }
       return response.json()
@@ -91,7 +92,19 @@ export const uploadFilesToServer = async (jobId: string): Promise<{ message: str
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null)
-        const errorMessage = errorData?.detail || 'Failed to upload to job'
+        // Sign out only when our token has genuinely expired; upstream also
+        // returns 498 for a valid token sent to the wrong environment.
+        const signedOut = await handleAuthFailure(response.status, token)
+        if (signedOut) {
+          throw new Error('Your session has expired. Please log in again.')
+        }
+        if (response.status === 401 || response.status === 498) {
+          throw new Error(
+            'The upload service rejected the session token. Check that VITE_API_BASE ' +
+              'and the upload URL point at the same environment.'
+          )
+        }
+        const errorMessage = extractErrorMessage(errorData, 'Failed to upload to job')
         throw new Error(errorMessage)
       }
       return response.json()
@@ -118,7 +131,7 @@ export const fetchReport = async (reportUrl: string, serverPort: number): Promis
   const response = await fetch(fullUrl)
   if (!response.ok) {
     const errorData = await response.json().catch(() => null)
-    const errorMessage = errorData?.detail || 'Failed to fetch report'
+    const errorMessage = extractErrorMessage(errorData, 'Failed to fetch report')
     throw new Error(errorMessage)
   }
   return response.text()
@@ -134,7 +147,7 @@ export const fetchStageLogs = async (
   const response = await fetch(`http://127.0.0.1:${serverPort}/logs?path=${logPath}`)
   if (!response.ok) {
     const errorData = await response.json().catch(() => null)
-    const errorMessage = errorData?.detail || 'Failed to fetch logs'
+    const errorMessage = extractErrorMessage(errorData, 'Failed to fetch logs')
     throw new Error(errorMessage)
   }
   return response.json()

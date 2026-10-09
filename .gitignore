@@ -10,3 +10,5 @@ tools
 .claude
 *.stackdump
 *.tsbuildinfo
+# Vite temp configs
+electron.vite.config.*.mjs

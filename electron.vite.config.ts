@@ -25,6 +25,8 @@ export default defineConfig(({ mode }) => {
         }
       },
       define: {
+        'process.env.VITE_API_BASE': JSON.stringify(env.VITE_API_BASE),
+        'process.env.VITE_UPLOAD_URL': JSON.stringify(env.VITE_UPLOAD_URL),
         'process.env.VITE_QC_WATCH_FOLDER': JSON.stringify(env.VITE_QC_WATCH_FOLDER),
         'process.env.VITE_QC_API_URL': JSON.stringify(env.VITE_QC_API_URL),
         'process.env.VITE_QC_API_KEY': JSON.stringify(env.VITE_QC_API_KEY),

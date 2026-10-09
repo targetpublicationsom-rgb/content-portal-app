@@ -19,7 +19,39 @@ import {
 } from './serverStateMachine'
 
 const DEFAULT_PORT = 6284
+const DEFAULT_API_BASE = 'https://content-service.targetcontent.in/api/v1'
 let serverContext: ServerContext | null = null
+
+/**
+ * Build the environment for the orchestrator process.
+ *
+ * The orchestrator uploads to UPLOAD_URL, and the renderer logs in against
+ * VITE_API_BASE. When those point at different environments the upstream
+ * service rejects a perfectly valid token with 498, so the two are configured
+ * together from .env:
+ *
+ *   - VITE_UPLOAD_URL, when set, is used as-is (deliberate cross-environment
+ *     setups still work)
+ *   - otherwise the upload URL is derived from VITE_API_BASE, so switching
+ *     environments means changing one line
+ *
+ * Either way the value comes from .env rather than from whatever UPLOAD_URL
+ * happens to be set on the machine, which is what silently redirected uploads
+ * before. UPLOAD_TOKEN is dropped for a similar reason: the renderer sends the
+ * signed-in user's token with every upload request, and a stale fallback only
+ * produces confusing failures.
+ */
+function buildServerEnv(): NodeJS.ProcessEnv {
+  const apiBase = process.env.VITE_API_BASE || DEFAULT_API_BASE
+  const uploadUrl =
+    process.env.VITE_UPLOAD_URL || `${apiBase.replace(/\/+$/, '')}/jobs/:job_id/upload`
+
+  const env = { ...process.env }
+  delete env.UPLOAD_TOKEN
+  env.UPLOAD_URL = uploadUrl
+  console.log(`[ServerManager] Upload URL: ${uploadUrl}`)
+  return env
+}
 
 // Extract exe from ASAR to userData for OTA updates
 async function extractServerExecutable(): Promise<string> {
@@ -159,7 +191,8 @@ function startServerProcess(context: ServerContext, executablePath: string): Pro
     // Spawn the process
     context.process = spawn(executablePath, [], {
       detached: false,
-      stdio: ['pipe', 'pipe', 'pipe']
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: buildServerEnv()
     })
 
     let resolved = false
