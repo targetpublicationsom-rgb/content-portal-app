@@ -1,6 +1,6 @@
 {
   "name": "content-portal",
-  "version": "0.0.55",
+  "version": "0.0.56",
   "description": "Content Portal",
   "main": "./out/main/index.js",
   "author": "Target Learning Ventures",
