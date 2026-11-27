@@ -210,8 +210,16 @@ export default function UploaderJobs(): React.JSX.Element {
         try {
             const serverInfo = await window.api.getServerInfo()
             if (serverInfo?.port) {
+                // A rerun needs the token again: the orchestrator does not store it.
+                const token = await window.api.getAuthToken()
+                const headers: HeadersInit = {}
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`
+                }
+
                 const response = await fetch(`http://127.0.0.1:${serverInfo.port}/jobs/${jobId}/rerun`, {
-                    method: 'POST'
+                    method: 'POST',
+                    headers
                 })
 
                 if (!response.ok) {

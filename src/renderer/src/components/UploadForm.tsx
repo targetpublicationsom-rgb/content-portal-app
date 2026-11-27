@@ -75,10 +75,10 @@ const formSchema = z
       }
     }
 
-    if (data.fileFormat === 'marker' && data.operation !== 'update' && !data.chapter) {
+    if (data.operation !== 'update' && !data.chapter) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Chapter is required for Marker format',
+        message: 'Chapter is required',
         path: ['chapter']
       })
     }
@@ -859,9 +859,7 @@ export default function UploadForm({
                       <FormItem className="flex flex-col space-y-1">
                         <span className="text-sm font-medium text-muted-foreground mb-1.5">
                           Chapter{' '}
-                          {form.watch('fileFormat') === 'marker' && form.watch('operation') !== 'update'
-                            ? '*'
-                            : '(Optional)'}
+                          {form.watch('operation') !== 'update' ? '*' : '(Optional)'}
                         </span>
                         <div className="space-y-1">
                           <Select

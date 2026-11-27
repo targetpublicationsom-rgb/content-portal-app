@@ -54,8 +54,17 @@ export const createJob = async (formData: FormData): Promise<{ job_id: string }>
   try {
     const serverInfo = await window.api.getServerInfo()
     if (serverInfo?.port) {
+      // The orchestrator uses this token to check marker topics against the content service.
+      // Do not set Content-Type: the browser adds the multipart boundary for FormData.
+      const token = await window.api.getAuthToken()
+      const headers: HeadersInit = {}
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`
+      }
+
       const response = await fetch(`http://127.0.0.1:${serverInfo.port}/jobs`, {
         method: 'POST',
+        headers,
         body: formData
       })
 
